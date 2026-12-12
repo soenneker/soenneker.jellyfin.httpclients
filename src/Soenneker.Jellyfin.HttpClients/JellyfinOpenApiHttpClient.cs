@@ -14,6 +14,8 @@ namespace Soenneker.Jellyfin.HttpClients;
 ///<inheritdoc cref="IJellyfinOpenApiHttpClient"/>
 public sealed class JellyfinOpenApiHttpClient : IJellyfinOpenApiHttpClient
 {
+    private readonly string _httpClientCacheKey = $"{nameof(JellyfinOpenApiHttpClient)}:{Guid.NewGuid():N}";
+
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _config;
 
@@ -27,7 +29,7 @@ public sealed class JellyfinOpenApiHttpClient : IJellyfinOpenApiHttpClient
 
     public ValueTask<HttpClient> Get(CancellationToken cancellationToken = default)
     {
-        return _httpClientCache.Get(nameof(JellyfinOpenApiHttpClient), (config: _config, baseUrl: _config["Jellyfin:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
+        return _httpClientCache.Get(_httpClientCacheKey, (config: _config, baseUrl: _config["Jellyfin:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
         {
             var apiKey = state.config.GetStringStrict("Jellyfin:ApiKey");
             string authHeaderName = state.config["Jellyfin:AuthHeaderName"] ?? "Authorization";
@@ -47,11 +49,11 @@ public sealed class JellyfinOpenApiHttpClient : IJellyfinOpenApiHttpClient
 
     public void Dispose()
     {
-        _httpClientCache.RemoveSync(nameof(JellyfinOpenApiHttpClient));
+        _httpClientCache.RemoveSync(_httpClientCacheKey);
     }
 
     public ValueTask DisposeAsync()
     {
-        return _httpClientCache.Remove(nameof(JellyfinOpenApiHttpClient));
+        return _httpClientCache.Remove(_httpClientCacheKey);
     }
 }
